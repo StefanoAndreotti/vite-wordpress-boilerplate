@@ -16,3 +16,5 @@
     <?php wp_body_open(); ?>
 
     <?php render_theme_block( 'navbar' ); ?>
+
+    <main id="main">

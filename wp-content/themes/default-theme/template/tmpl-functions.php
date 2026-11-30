@@ -45,8 +45,13 @@ function theme_enqueue_assets(): void {
         // l'host/protocollo usato per caricare gli script — altrimenti il
         // browser blocca il mixed content (pagina https, script http).
         $protocol = is_ssl() ? 'https' : 'http';
-        $host     = is_ssl() ? ( defined( 'LOCAL_DOMAIN' ) ? LOCAL_DOMAIN : $_SERVER['HTTP_HOST'] ) : 'localhost';
-        $dev_url  = "{$protocol}://{$host}:5173";
+        $host     = 'localhost';
+        if ( is_ssl() ) {
+            $host = defined( 'LOCAL_DOMAIN' ) ? LOCAL_DOMAIN : sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ?? 'localhost' ) );
+        }
+        // Porta del dev server: allineala a VITE_PORT in .env (vite.config.js).
+        $port    = defined( 'VITE_PORT' ) ? (int) VITE_PORT : 5173;
+        $dev_url = "{$protocol}://{$host}:{$port}";
 
         wp_enqueue_script( 'vite-client', "{$dev_url}/@vite/client", array(), null, false );
         wp_enqueue_script( 'theme-main', "{$dev_url}/{$theme_path}/assets/src/js/main.js", array(), null, true );
@@ -79,12 +84,17 @@ function theme_enqueue_assets(): void {
 add_action( 'wp_enqueue_scripts', 'theme_enqueue_assets' );
 
 // Add type="module" to Vite script tags
-add_filter( 'script_loader_tag', function( string $tag, string $handle ): string {
-    if ( in_array( $handle, array( 'vite-client', 'theme-main' ), true ) ) {
-        $tag = str_replace( '<script ', '<script type="module" ', $tag );
-    }
-    return $tag;
-}, 10, 2 );
+add_filter(
+    'script_loader_tag',
+    function ( string $tag, string $handle ): string {
+		if ( in_array( $handle, array( 'vite-client', 'theme-main' ), true ) ) {
+			$tag = str_replace( '<script ', '<script type="module" ', $tag );
+		}
+		return $tag;
+	},
+    10,
+    2
+);
 
 
 /*******************************************/
@@ -111,6 +121,34 @@ function render_theme_block( string $block_name, array $args = array() ): void {
 }
 
 
+// Cicla il flexible content `blocks` del contenuto corrente. Ogni layout
+// `block-<nome>` include template/blocks/<nome>.php con $fields (gruppo del
+// blocco) e $options (Block - Options). Non fa nulla se il campo è vuoto.
+function render_builder( string $field = 'blocks', int|string|null $post_id = null ): void {
+    $rows = function_exists( 'get_field' ) ? get_field( $field, $post_id ) : array();
+
+    if ( empty( $rows ) || ! is_array( $rows ) ) {
+        return;
+    }
+
+    foreach ( $rows as $row ) {
+        $name = str_replace( 'block-', '', (string) ( $row['acf_fc_layout'] ?? '' ) );
+
+        if ( '' === $name || ! file_exists( get_template_directory() . '/template/blocks/' . basename( $name ) . '.php' ) ) {
+            continue;
+        }
+
+        render_theme_block(
+            $name,
+            array(
+				'id_block' => $row[ 'block-' . $name ] ?? array(),
+				'options'  => $row['block-options'] ?? array(),
+            )
+        );
+    }
+}
+
+
 /*******************************************/
 /*  UTILITIES                              */
 /*******************************************/
@@ -127,7 +165,7 @@ function get_svg( string $name, string $path_folder = '' ): string {
 }
 
 function print_pretty_array( mixed $variable ): void {
-    echo '<pre>' . esc_html( print_r( $variable, true ) ) . '</pre>';
+    echo '<pre>' . esc_html( print_r( $variable, true ) ) . '</pre>'; // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- helper di debug
 }
 
 // Un campo Link ACF vuoto (o l'intera riga di un repeater non compilata)
@@ -137,7 +175,11 @@ function print_pretty_array( mixed $variable ): void {
 // l'array del link (non annidato sotto una sub-key), e array_merge riempie
 // le chiavi mancanti se il link è compilato solo parzialmente.
 function get_acf_link( mixed $field, string $key = 'link' ): array {
-    $empty = array( 'url' => '', 'title' => '', 'target' => '' );
+    $empty = array(
+		'url' => '',
+		'title' => '',
+		'target' => '',
+	);
 
     if ( ! is_array( $field ) ) {
         return $empty;

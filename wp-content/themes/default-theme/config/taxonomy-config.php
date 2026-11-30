@@ -34,6 +34,5 @@ function custom_taxonomy() {
         'show_tagcloud'              => true,
     );
     register_taxonomy( 'categorie', array( 'portfolio' ), $args );
-
 }
 add_action( 'init', 'custom_taxonomy', 0 );

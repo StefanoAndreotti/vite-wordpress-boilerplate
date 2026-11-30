@@ -1,10 +1,10 @@
 <?php
-
 /*
-* Template Name: Homepage
-*/
+ * Template Name: Homepage
+ */
 
-get_header(); ?>
+get_header();
 
+render_builder();
 
-<?php get_footer();
+get_footer();

@@ -19,11 +19,16 @@ jobs:
           php-version: '8.2'
           tools: composer
 
-      - name: Install Composer dev dependencies
-        run: composer install --dev --no-interaction --prefer-dist
+      # Solo gli strumenti di lint: il `composer install` del progetto richiederebbe
+      # auth.json (ACF PRO / Gravity Forms) e il suo post-update-cmd cancella vendor/.
+      - name: Install PHPCS + WordPress Coding Standards
+        run: |
+          composer global config --no-plugins allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
+          composer global require --no-interaction squizlabs/php_codesniffer:^3 wp-coding-standards/wpcs:^3.0 dealerdirect/phpcodesniffer-composer-installer:^1.0
+          echo "$(composer global config bin-dir --absolute --quiet)" >> "$GITHUB_PATH"
 
       - name: Run PHPCS
-        run: vendor/bin/phpcs
+        run: phpcs
 
   js-lint:
     name: JS & CSS Lint
@@ -35,7 +40,7 @@ jobs:
         uses: oven-sh/setup-bun@v2
 
       - name: Install dependencies
-        run: bun install
+        run: bun install --frozen-lockfile
 
       - name: Lint JS
         run: bun run lint:js
@@ -57,10 +62,10 @@ jobs:
         uses: oven-sh/setup-bun@v2
 
       - name: Install dependencies
-        run: bun install
+        run: bun install --frozen-lockfile
 
       - name: Build assets
         run: bun run build
 
       - name: Check manifest exists
-        run: test -f wp-content/themes/default-theme/assets/dist/.vite/manifest.json
+        run: test -f wp-content/themes/${THEME_NAME}/assets/dist/.vite/manifest.json

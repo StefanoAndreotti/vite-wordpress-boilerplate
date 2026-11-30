@@ -2,7 +2,7 @@
 //  Mixin
 //
 
-//Reset
+// Reset
 @mixin delete-hover{
   &:hover,&:focus{
     color: initial;
@@ -18,13 +18,13 @@
 }
 
 @mixin delete-hr{
-  margin-top: 0rem;
-  margin-bottom: 0rem;
+  margin-top: 0;
+  margin-bottom: 0;
   border: 0;
-  border-top: 0px solid transparent;
+  border-top: 0 solid transparent;
 }
 
-//Fonts
+// Fonts
 @mixin fluid-typography($max-font-size,$min-font-size,$max-vw:$width-xl,$min-vw:$width-md){
   $u1: unit($min-vw);
   $u2: unit($max-vw);
@@ -34,9 +34,11 @@
   @if $u1 == $u2 and $u1 == $u3 and $u1 == $u4 {
     & {
       font-size: $min-font-size;
+
       @media screen and (min-width: $min-vw) {
         font-size: calc(#{$min-font-size} + #{strip-unit($max-font-size - $min-font-size)} * ((100vw - #{$min-vw}) / #{strip-unit($max-vw - $min-vw)}));
       }
+
       @media screen and (min-width: $max-vw) {
         font-size: $max-font-size;
       }
@@ -44,12 +46,10 @@
   }
 }
 
-//View Point
+// View Point
 @mixin vh($property,$dimension,$max-vh: $height-xl){
-
   $dimension: strip-unit($dimension);
   $max-vh: strip-unit($max-vh);
-
   $calculate: (100 * $dimension) / $max-vh;
 
   #{$property}: $calculate + vh;

@@ -1,20 +1,52 @@
 <?xml version="1.0"?>
 <ruleset name="WordPress Theme">
-    <description>WordPress coding standards for the theme.</description>
+    <description>WordPress coding standards per il tema (indentazione a 4 spazi, come il resto del progetto).</description>
 
-    <!-- Scan only the theme directory -->
-    <file>wp-content/themes/default-theme</file>
+    <!-- Scan only the custom theme (qualsiasi nome): i temi core sono esclusi sotto -->
+    <file>wp-content/themes</file>
+
+    <!-- Solo PHP: JS e SCSS sono coperti da ESLint e Stylelint -->
+    <arg name="extensions" value="php"/>
 
     <!-- Exclusions -->
+    <exclude-pattern>*/themes/twenty*</exclude-pattern>
+    <exclude-pattern>*/themes/index.php</exclude-pattern>
     <exclude-pattern>*/assets/dist/*</exclude-pattern>
-    <exclude-pattern>*/assets/src/lib/*</exclude-pattern>
+    <exclude-pattern>*/assets/src/*</exclude-pattern>
     <exclude-pattern>*/vendor/*</exclude-pattern>
     <exclude-pattern>*/node_modules/*</exclude-pattern>
+    <!-- Libreria di terze parti (WP Bootstrap Navwalker): non la riformattiamo -->
+    <exclude-pattern>*/config/class-wp-bootstrap-navwalker.php</exclude-pattern>
 
     <!-- Use WordPress coding standards -->
     <rule ref="WordPress">
         <!-- Allow short array syntax [] -->
         <exclude name="Universal.Arrays.DisallowShortArraySyntax"/>
+
+        <!-- Convenzioni del progetto: indentazione a spazi, finali di riga misti -->
+        <exclude name="Generic.WhiteSpace.DisallowSpaceIndent"/>
+        <exclude name="Generic.Files.LineEndings"/>
+
+        <!-- Nomi file del tema (postType-config.php, tmpl-functions.php, ...) -->
+        <exclude name="WordPress.Files.FileName"/>
+
+        <!-- Docblock non obbligatori; i template usano gli echo tag brevi <?= ?> -->
+        <exclude name="Squiz.Commenting"/>
+        <exclude name="Generic.Commenting.DocComment"/>
+        <exclude name="Generic.PHP.DisallowShortOpenTag.EchoFound"/>
+        <exclude name="Squiz.PHP.EmbeddedPhp"/>
+
+        <!-- Allineamento "a colonna" degli array/assegnamenti: puramente estetico -->
+        <exclude name="WordPress.Arrays.MultipleStatementAlignment"/>
+        <exclude name="Generic.Formatting.MultipleStatementAlignment"/>
+
+        <!-- Gli asset Vite hanno già l'hash nel nome file: versione null voluta -->
+        <exclude name="WordPress.WP.EnqueuedResourceParameters.MissingVersion"/>
+        <!-- file_get_contents() su file locali (manifest, SVG), non URL remoti -->
+        <exclude name="WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents"/>
+        <!-- Parametri inutilizzati nelle firme imposte dai filtri WordPress -->
+        <exclude name="Generic.CodeAnalysis.UnusedFunctionParameter"/>
+        <exclude name="PEAR.Files.IncludingFile"/>
     </rule>
 
     <!-- PHP version -->
@@ -22,6 +54,15 @@
 
     <!-- WordPress version for deprecated function checks -->
     <config name="minimum_supported_wp_version" value="6.0"/>
+
+    <!-- Text domain del tema (modifica insieme al nome del tema) -->
+    <rule ref="WordPress.WP.I18n">
+        <properties>
+            <property name="text_domain" type="array">
+                <element value="default-theme"/>
+            </property>
+        </properties>
+    </rule>
 
     <!-- Show progress and sniff codes -->
     <arg value="ps"/>

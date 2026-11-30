@@ -15,9 +15,7 @@
   $rem: ();
 
   @each $value in $values {
-
     @if $value == 0 or $value == auto {
-
       $px: append($px, $value);
       $rem: append($rem, $value);
     } @else {
@@ -58,9 +56,8 @@
 // più grande (più vicino a 0), quindi va nella posizione di max, non di min.
 @function fluid-space($target, $min-ratio: $fluid-space-min-ratio, $viewport: $fluid-space-viewport) {
   $target-px: strip-unit($target);
-  $min-px:    $target-px * $min-ratio;
-  $slope:     math.div($target-px, $viewport) * 100;
-
+  $min-px: $target-px * $min-ratio;
+  $slope: math.div($target-px, $viewport) * 100;
   $lower: math.min($min-px, $target-px);
   $upper: math.max($min-px, $target-px);
 
@@ -68,7 +65,6 @@
 }
 
 @function em($font-size, $line-height) {
-
   $font-size: strip-unit($font-size);
   $line-height: strip-unit($line-height);
 

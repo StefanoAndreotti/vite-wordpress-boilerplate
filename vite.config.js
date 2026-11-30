@@ -1,7 +1,6 @@
 import fs from 'fs';
 import os from 'os';
 import { defineConfig, loadEnv } from 'vite';
-import legacy from '@vitejs/plugin-legacy';
 import fullReload from 'vite-plugin-full-reload';
 import autoprefixer from 'autoprefixer';
 
@@ -14,6 +13,15 @@ export default defineConfig(({ command, mode }) => {
     base: command === 'serve'
       ? '/'
       : `/${THEME_PATH}/assets/dist/`,
+
+    // Font e immagini richiamati dal CSS sono relativi al file CSS: il sito può stare
+    // in una sottocartella (staging) o in radice senza ricompilare.
+    experimental: {
+      renderBuiltUrl(filename, { hostType }) {
+        if (hostType === 'css') return { relative: true };
+        return undefined;
+      },
+    },
 
     build: {
       outDir: `${THEME_PATH}/assets/dist`,
@@ -48,7 +56,10 @@ export default defineConfig(({ command, mode }) => {
 
       return {
         host: hasSSL ? env.LOCAL_DOMAIN : 'localhost',
-        port: 5173,
+        port: Number(env.VITE_PORT) || 5173,
+        // Se la porta è occupata (es. Vite di un altro progetto) fallisce invece di
+        // spostarsi su un'altra porta, che WordPress non conosce.
+        strictPort: true,
         cors: true,
         ...(hasSSL && {
           https: {
@@ -74,7 +85,6 @@ export default defineConfig(({ command, mode }) => {
     },
 
     plugins: [
-      legacy({ targets: ['defaults', 'not IE 11'] }),
       fullReload([`${THEME_PATH}/**/*.php`]),
     ],
   };

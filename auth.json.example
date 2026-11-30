@@ -1,0 +1,12 @@
+{
+  "http-basic": {
+    "connect.advancedcustomfields.com": {
+      "username": "LA_TUA_LICENZA_ACF_PRO",
+      "password": "https://tuosito.com"
+    },
+    "composer.gravity.io": {
+      "username": "LA_TUA_LICENZA_GRAVITY_FORMS",
+      "password": "https://tuosito.com"
+    }
+  }
+}

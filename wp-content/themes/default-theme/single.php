@@ -1,30 +1,23 @@
 <?php
 /**
- * The template for displaying all single posts.
+ * Template dei singoli contenuti (post e custom post type).
+ * Per un CPT con layout dedicato crea single-<post-type>.php.
  *
  * @link https://developer.wordpress.org/themes/basics/template-hierarchy/#single-post
  *
- * @package
+ * @package default-theme
  */
 
-get_header(); ?>
+get_header();
 
-<?php
+while ( have_posts() ) :
+    the_post();
+    ?>
+    <article <?php post_class( 'container py-5' ); ?>>
+        <h1><?php the_title(); ?></h1>
+        <?php the_content(); ?>
+    </article>
+    <?php
+endwhile;
 
-    while ( have_posts() ) : the_post();
-
-        /*if (get_post_type()=="portfolio"):
-            get_template_part( 'template/post-type/single/single', 'portfolio' );
-        elseif (get_post_type()=="soluzioni"):
-            get_template_part( 'template/post-type/single/single', 'soluzioni' );
-        elseif (get_post_type()=="servizi"):
-            get_template_part( 'template/post-type/single/single', 'servizi' );
-        else:
-            get_template_part( 'template/content/content', get_post_format() );
-        endif;*/
-
-    endwhile; // End of the loop.
-
-?>
-
-<?php get_footer();
+get_footer();

@@ -25,14 +25,15 @@ Modifica `.env` con i tuoi valori:
 
 | Variabile | Descrizione |
 |---|---|
-| `LOCAL_DOMAIN` | Dominio locale WordPress (es. `miosito.local`) |
+| `LOCAL_DOMAIN` | Dominio locale WordPress (es. `miosito.test`): abilita l'HTTPS del dev server se esiste un certificato Valet |
 | `THEME_NAME` | Nome della cartella del tema (default: `default-theme`) |
+| `VITE_PORT` | Porta del dev server Vite (default `5173`). Usane una diversa per ogni progetto se ne tieni più di uno acceso: il server **non** cambia porta da solo (`strictPort`) |
 | `ACF_PRO_KEY` | Licenza ACF PRO |
 | `GRAVITYFORMS_KEY` | Licenza Gravity Forms |
 
 ### 3. Configura ACF PRO e Gravity Forms
 
-Crea il file `auth.json` nella root (è escluso dal repository):
+Copia `auth.json.example` in `auth.json` nella root (è escluso dal repository) e compila le licenze:
 
 ```json
 {
@@ -65,10 +66,12 @@ bun install
 
 ### 6. Configura WordPress per lo sviluppo locale
 
-Aggiungi questa riga in `wp-config.php` per attivare il dev server di Vite:
+Aggiungi queste righe in `wp-config.php` per attivare il dev server di Vite:
 
 ```php
 define( 'VITE_DEV', true );
+define( 'VITE_PORT', 5173 );              // la stessa di VITE_PORT in .env
+define( 'LOCAL_DOMAIN', 'miosito.test' ); // solo se usi l'HTTPS locale (vedi sotto)
 ```
 
 > Ricordati di rimuoverla (o impostarla a `false`) prima del deploy in produzione.
@@ -83,7 +86,7 @@ Avvia il dev server di Vite con HMR (Hot Module Replacement):
 bun run dev
 ```
 
-Vite si avvia su `http://localhost:5173` e fa da proxy verso il tuo WordPress locale. Apri il sito tramite il dominio locale configurato in `.env` — non direttamente dalla porta 5173.
+Vite serve solo gli asset (JS/SCSS con HMR) su `http://localhost:<VITE_PORT>`: WordPress li carica da lì quando `VITE_DEV` è attivo, quindi **il dev server deve essere acceso** per vedere il sito. Apri il sito tramite il dominio locale (Valet/Local), non direttamente dalla porta di Vite.
 
 > **HTTPS automatico (Laravel Valet):** se in `~/.config/valet/Certificates/` esiste un certificato per il tuo `LOCAL_DOMAIN` (es. `miosito.local.crt`/`.key`), il dev server si avvia in HTTPS su quel dominio invece che su `localhost`. Utile per testare cookie cross-site, consent mode GTM, form ecc. in un contesto realistico. Senza certificato, fa fallback su `http://localhost` come prima. Se usi HTTPS locale, definisci anche `LOCAL_DOMAIN` in `wp-config.php` (es. `define('LOCAL_DOMAIN', 'miosito.local');`) così PHP carica gli script Vite dallo stesso host/protocollo della pagina.
 
@@ -108,9 +111,18 @@ bun run lint:js
 # CSS / SCSS
 bun run lint:css
 
-# PHP (richiede composer install)
-vendor/bin/phpcs
+# PHP (WordPress Coding Standards, regole in phpcs.xml)
+phpcs
 ```
+
+> `composer install` cancella `vendor/` (vedi `post-update-cmd`), quindi PHPCS non resta nel progetto. Installalo una volta in globale (stessa procedura della CI):
+>
+> ```bash
+> composer global config allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
+> composer global require squizlabs/php_codesniffer:^3 wp-coding-standards/wpcs:^3.0 dealerdirect/phpcodesniffer-composer-installer:^1.0
+> ```
+>
+> I lint JS/CSS cercano in `wp-content/themes/*`, quindi non vanno modificati se rinomini il tema. `phpcs.xml` scansiona `wp-content/themes` (escludendo i temi core) e ha già il text domain `default-theme`: cambialo insieme al nome del tema.
 
 ---
 
@@ -120,7 +132,7 @@ vendor/bin/phpcs
 wp-content/themes/default-theme/
 ├── assets/
 │   ├── src/
-│   │   ├── js/          # JavaScript (entry: main.js)
+│   │   ├── js/          # JavaScript (entry: main.js; ogni file in lib/ è auto-importato)
 │   │   └── sass/        # SCSS (entry: style.scss)
 │   └── dist/            # File compilati (generati, non versionati)
 ├── config/
@@ -136,10 +148,20 @@ wp-content/themes/default-theme/
 ├── pages/                    # Template di pagina WordPress
 ├── acf-json/                 # Configurazioni ACF (versionati)
 ├── functions.php
-├── header.php
-├── footer.php
+├── header.php / footer.php   # aprono/chiudono <main id="main">
+├── index.php, page.php, single.php, archive.php, search.php, 404.php
 └── style.css
 ```
+
+---
+
+## JavaScript: auto-import, GSAP e Lenis
+
+`main.js` importa gli stili, Bootstrap e **tutti i file di `assets/src/js/lib/*.js`** (`import.meta.glob`): per aggiungere un modulo basta creare il file in `lib/`, che si auto-inizializza (se serve il DOM, attendi `DOMContentLoaded` come fa `lib/smooth-scroll.js`). Non serve più toccare `main.js`.
+
+GSAP e Lenis sono inclusi di default: `lib/smooth-scroll.js` pilota Lenis dal ticker di GSAP (sincronizzato con ScrollTrigger), abilita gli anchor link e si disattiva con `prefers-reduced-motion`. Da altri moduli: `import { getLenis } from './smooth-scroll';` (es. `getLenis()?.stop()` all'apertura di un modal).
+
+Il plugin `@vitejs/plugin-legacy` è stato rimosso: WordPress carica solo il bundle moderno, quindi i chunk `-legacy` non venivano mai serviti.
 
 ---
 
@@ -147,7 +169,7 @@ wp-content/themes/default-theme/
 
 Ogni blocco del builder (`acf-json/group_652fdc070896c.json`, campo `blocks`) può includere il campo clone **"options"**, che clona il field group `Block - Options` (`acf-json/group_68a5e9a2bd6b3.json`): padding/margin top-bottom (range, in px) e classi/ID CSS custom. Per aggiungerlo a un nuovo blocco, nel field group del blocco aggiungi un campo `clone` → `group_68a5e9a2bd6b3`, `display: seamless`, nome `options` (vedi `group_652fdc4ad8efa.json` come esempio).
 
-Nel template PHP del blocco, `render_theme_block()` inietta automaticamente `$options` a partire da `$block['block-options']` (vedi `pages/page-template-block.php`). Helper disponibili in `config/theme-config.php`:
+Nei template di pagina basta chiamare `render_builder()` (vedi `pages/page-template-block.php`): cicla il flexible content `blocks` e per ogni layout `block-<nome>` include `template/blocks/<nome>.php` con `$fields` e `$options` (a partire da `block-options`); se il campo è vuoto non fa nulla. Helper disponibili in `config/theme-config.php`:
 
 ```php
 <section class="my-block<?= render_options( $options ) ?>"<?= render_bg_color( $options ) ?>>
@@ -174,7 +196,7 @@ Per un override puntuale (una singola chiamata, non tutto il sistema di spacing)
 
 ## Content Security Policy
 
-Il boilerplate include un CSP configurabile via filtro WordPress. Per personalizzarlo, aggiungi in `functions.php` o in un plugin:
+Il boilerplate include un CSP configurabile via filtro WordPress. Di default consente solo risorse `self` (font self-hosted in `assets/src/fonts`, niente Google Fonts), GTM/Analytics, Google Maps, reCAPTCHA e gli iframe YouTube/Vimeo; è disattivato quando `VITE_DEV` è attivo. Per personalizzarlo, aggiungi in `functions.php` o in un plugin:
 
 ```php
 add_filter( 'theme_csp_directives', function( array $directives ): array {
@@ -189,8 +211,8 @@ add_filter( 'theme_csp_directives', function( array $directives ): array {
 
 La repository include una pipeline GitHub Actions (`.github/workflows/ci.yml`) che esegue automaticamente:
 
-- **PHP lint** — PHPCS con WordPress Coding Standards
-- **JS/CSS lint** — ESLint + Stylelint
+- **PHP lint** — PHPCS con WordPress Coding Standards (installato in globale: non servono le licenze ACF/Gravity)
+- **JS/CSS lint** — ESLint + Stylelint (`bun install --frozen-lockfile`: committa `bun.lockb` aggiornato)
 - **Build** — `vite build` con verifica del manifest
 
 Si attiva su push e pull request verso `main` e `develop`.

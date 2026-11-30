@@ -47,6 +47,10 @@ composer.lock
 .env
 /auth.json
 
+# Claude Code (impostazioni locali con percorsi assoluti)
+/.claude/settings.local.json
+/.claude/settings.json
+
 # OS & editor
 .DS_Store
 .idea

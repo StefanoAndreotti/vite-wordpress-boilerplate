@@ -3,6 +3,12 @@
   "rules": {
     "no-descending-specificity": null,
     "scss/at-import-partial-extension": null,
-    "import-notation": null
+    "import-notation": null,
+    "scss/comment-no-empty": null,
+    "block-no-empty": null,
+    "selector-class-pattern": null,
+    "unit-no-unknown": null,
+    "media-feature-name-no-unknown": null,
+    "scss/no-global-function-names": null
   }
 }

@@ -32,7 +32,7 @@ function custom_post_type() {
     $args = array(
         'label'                 => 'Portfolio',
         'labels'                => $labels,
-        'supports'              => array('title','revisions','thumbnail'),
+        'supports'              => array( 'title', 'revisions', 'thumbnail' ),
         'hierarchical'          => false,
         'public'                => true,
         'show_ui'               => true,
@@ -47,6 +47,5 @@ function custom_post_type() {
         'capability_type'       => 'page',
     );
     register_post_type( 'portfolio', $args );
-
 }
 add_action( 'init', 'custom_post_type', 0 );

@@ -1,4 +1,6 @@
-        <?php wp_footer(); ?>
+    </main>
 
-    </body>
+    <?php wp_footer(); ?>
+
+</body>
 </html>
